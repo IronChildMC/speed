@@ -8,6 +8,14 @@
 </style>
 </head>
 <body><div id="stage"><div id="frame"><canvas id="game3d"></canvas><canvas id="ui" width="960" height="544"></canvas><div id="modelTools" aria-label="Importar modelos 3D"><button id="loadCarBtn" type="button">CARGAR COCHE 3D</button><button id="loadMapBtn" type="button">CARGAR MAPA 3D</button><input id="carFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden><input id="mapFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden></div><div class="touch"><div class="cluster"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button></div><div class="cluster"><button data-key="Space">GAS</button><button data-key="ShiftLeft">FRENO</button><button data-key="KeyX">MANO</button><button data-key="KeyC">CAM</button></div></div></div></div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
