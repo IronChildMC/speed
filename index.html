@@ -93,7 +93,43 @@ const FONT_IMAGES=FONT_META.map(meta=>{let img=new Image();img.src=meta.src;retu
 const EXTRA_GLYPHS=Array.from('ÁÉÍÓÚÜÑ¿¡áéíóúüñ');
 function glyphFor(ch){let cp=ch.codePointAt(0);if(cp>=32&&cp<127)return cp-32;let k=EXTRA_GLYPHS.indexOf(ch);return k>=0?96+k:31}
 function pickFont(px){px=Math.max(12,px);let best=0,err=1e9,factor=1;for(let i=0;i<FONT_META.length;i++){let r=px/FONT_META[i].size,e=r>1?r:1/r;if(e<err){err=e;best=i;factor=r}}return [best,factor]}
-function tintedAtlas(i,color){let key=i+'|'+color;if(FONT_TINTS.has(key))return FONT_TINTS.get(key);let meta=FONT_META[i],img=FONT_IMAGES[i];if(!img.complete||!img.naturalWidth)return null;let c=document.createElement('canvas');c.width=meta.tw;c.height=meta.th;let q=c.getContext('2d');q.drawImage(img,0,0);q.globalCompositeOperation='source-in';q.fillStyle=color;q.fillRect(0,0,c.width,c.height);FONT_TINTS.set(key,c);return c}
+
+function tintedAtlas(i,color){
+  let key=i+'|'+color;
+  if(FONT_TINTS.has(key))return FONT_TINTS.get(key);
+
+  let meta=FONT_META[i],img=FONT_IMAGES[i];
+  if(!img.complete||!img.naturalWidth)return null;
+
+  let c=document.createElement('canvas');
+  c.width=meta.tw;
+  c.height=meta.th;
+
+  let q=c.getContext('2d',{willReadFrequently:true});
+  q.drawImage(img,0,0);
+
+  // Convertir el brillo de cada pixel en transparencia
+  let pixels=q.getImageData(0,0,c.width,c.height);
+  let d=pixels.data;
+
+  for(let p=0;p<d.length;p+=4){
+    let brightness=d[p];
+
+    d[p]=255;
+    d[p+1]=255;
+    d[p+2]=255;
+    d[p+3]=brightness;
+  }
+
+  q.putImageData(pixels,0,0);
+
+  q.globalCompositeOperation='source-in';
+  q.fillStyle=color;
+  q.fillRect(0,0,c.width,c.height);
+
+  FONT_TINTS.set(key,c);
+  return c;
+}
 function bitmapPass(t,x,y,px,color){let [i,f]=pickFont(px),m=FONT_META[i],atlas=tintedAtlas(i,color);if(!atlas)return false;let pen=0;for(let ch of String(t)){let g=glyphFor(ch);if(g!==0){let sx=(g%m.cols)*m.cw,sy=Math.floor(g/m.cols)*m.ch,gx=Math.floor(x+pen+.5),gy=Math.floor(y+.5);ctx.drawImage(atlas,sx,sy,m.cw,m.ch,gx,gy,m.cw*f,m.ch*f)}pen+=m.adv[g]*f}return pen}
 function translateText(value){let t=String(value);if(!settings.lang)return t;const exact={'DRIVESIM':'DRIVESIM','PSP  -  CONDUCCION REALISTA':'PSP  -  REALISTIC DRIVING','JUGAR':'PLAY','ELEGIR COCHE':'CHOOSE CAR','OPCIONES':'OPTIONS','CONTROLES':'CONTROLS','SELECCIONAR MODO':'SELECT MODE','CONTRARRELOJ':'TIME TRIAL','CARRERA':'RACE','CONDUCCION LIBRE':'FREE DRIVE','DRIFT - CONSIGUE PUNTOS':'DRIFT - SCORE POINTS','IDIOMA':'LANGUAGE','TRANSMISION':'TRANSMISSION','CONTROL DE TRACCION':'TRACTION CONTROL','CONTROL DE ESTABILIDAD':'STABILITY CONTROL','AYUDA AL VOLANTE':'STEERING ASSIST','CLIMA':'WEATHER','HORA DEL DIA':'TIME OF DAY','ESQUEMA DE CONTROL':'CONTROL SCHEME','UNIDADES':'UNITS','VOLUMEN':'VOLUME','VUELTAS DE CARRERA':'RACE LAPS','RIVALES':'OPPONENTS','DIFICULTAD':'DIFFICULTY','MINIMAPA':'MINIMAP','CONTADOR DE FPS':'FPS COUNTER','NO':'OFF','SI':'ON','AUTOMATICO':'AUTOMATIC','DESPEJADO':'CLEAR','LLUVIA':'RAIN','DIA':'DAY','ATARDECER':'SUNSET','NOCHE':'NIGHT','STICK + BOTONES':'STICK + BUTTONS','PEDALES ANALOGICOS':'ANALOG PEDALS','FACIL':'EASY','DIFICIL':'HARD','ROJO':'RED','AZUL':'BLUE','AMARILLO':'YELLOW','VERDE':'GREEN','BLANCO':'WHITE','NEGRO':'BLACK','NARANJA':'ORANGE','MORADO':'PURPLE','MODO DRIFT':'DRIFT MODE','MODO LIBRE':'FREE MODE','PUNTOS':'POINTS','GRADOS':'DEGREES','ANGULO':'ANGLE','POTENCIA':'POWER','PESO':'WEIGHT','AGARRE':'GRIP','MEJOR':'BEST','ULTIMA':'LAST','COLOR':'COLOUR','DANOS':'DAMAGE','PAUSA':'PAUSED','CONTINUAR':'RESUME','REINICIAR':'RESTART','TELEMETRIA':'TELEMETRY','SALIR AL MENU':'EXIT TO MENU','RESULTADOS':'RESULTS','SESION':'SESSION','GIRAR':'STEER','ACELERAR':'ACCELERATE','FRENAR':'BRAKE','FRENO DE MANO':'HANDBRAKE','CAMBIAR CAMARA':'CHANGE CAMERA','RECOLOCAR VEHICULO':'RESET CAR','PAUSA Y OPCIONES':'PAUSE AND OPTIONS','X CONTINUAR':'X CONTINUE','O VOLVER':'O BACK','X ACEPTAR':'X OK','X JUGAR':'X PLAY'};if(exact[t])return exact[t];t=t.replace(/^POTENCIA\s+/,'POWER  ').replace(/^PESO\s+/,'WEIGHT ').replace(/^AGARRE\s+/,'GRIP  ').replace(/^MEJOR\s+/,'BEST ').replace(/^ULTIMA\s+/,'LAST ').replace(/^COLOR\s+/,'COLOUR ').replace(/^ANGULO\s+/,'ANGLE ').replace(/\bCV\b/g,'HP').replace(/\bMAX\b/g,'TOP').replace(/\bGRADOS\b/g,'DEGREES').replace(/\bPUNTOS\b/g,'POINTS').replace(/\bROJO\b/g,'RED').replace(/\bAZUL\b/g,'BLUE').replace(/\bAMARILLO\b/g,'YELLOW').replace(/\bVERDE\b/g,'GREEN').replace(/\bBLANCO\b/g,'WHITE').replace(/\bNEGRO\b/g,'BLACK').replace(/\bNARANJA\b/g,'ORANGE').replace(/\bMORADO\b/g,'PURPLE').replace(/VUELTA /,'LAP ');if(t.startsWith('ARRIBA/ABAJO ELEGIR'))return 'UP/DOWN SELECT   LEFT/RIGHT CHANGE   O BACK';if(t.startsWith('IZQ/DER COCHE'))return 'LEFT/RIGHT CAR   UP/DOWN COLOUR   X OK   O BACK';if(t.startsWith('ARRIBA/ABAJO ELEGIR   X'))return 'UP/DOWN SELECT   X OK';if(t.startsWith('ARRIBA/ABAJO ELEGIR'))return 'UP/DOWN SELECT   X OK';if(t.startsWith('FRENO DE MANO:'))return 'HANDBRAKE: X OR H. MANUAL SHIFT: E/Q OR ARROWS.';if(t.startsWith('DRIFT:'))return 'DRIFT: COMBINE SPEED, STEERING AND HANDBRAKE.';if(t.startsWith('ABS, TRACCION'))return 'ABS, TRACTION AND STABILITY ARE CONFIGURABLE.';return t}
 function drawText(t,x,y,size=9,color='#fff',align='left'){t=translateText(t);let px=size,w=0,[fi,f]=pickFont(px),m=FONT_META[fi];for(let ch of String(t))w+=m.adv[glyphFor(ch)]*f;if(align==='center')x-=w*.5;else if(align==='right')x-=w;let sh=size>16?2:1;bitmapPass(t,x+sh,y+sh,px,'rgba(0,0,0,.85)');if(!bitmapPass(t,x,y,px,color)){ctx.font=`bold ${size}px Arial`;ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle=color;ctx.fillText(t,x,y)}}function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}function gradRect(x,y,w,h,c1,c2,axis='y'){let g=axis==='x'?ctx.createLinearGradient(x,y,x+w,y):ctx.createLinearGradient(x,y,x,y+h);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.fillRect(x,y,w,h)}function panel(x,y,w,h){gradRect(x,y,w,h,'rgba(10,12,18,.67)','rgba(10,12,18,.47)');rect(x,y,2,h,'#ff5a28')}
