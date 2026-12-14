@@ -12,3 +12,7 @@
 
 ## Importante sobre la pista y el minimapa
 Los GLB de los circuitos se cargan como escenario 3D. La conducción, las colisiones, las vueltas y la ruta dibujada en el minimapa siguen usando el circuito físico procedural que ya tenía esta versión. Los GLB no contienen una ruta central normalizada lista para el sistema de físicas; especialmente el segundo mapa necesita identificar y reconstruir su superficie de carretera antes de poder sincronizar correctamente coche, colisiones y minimapa. Por eso el nombre del mapa elegido aparece en el minimapa, pero la línea sigue siendo la ruta física actual y no debe confundirse con la ruta real de los dos modelos.
+
+
+### Mapa 1 dividido en partes
+El archivo `map 1.glb` se distribuye como `assets/map-1-part-01.bin` y `assets/map-1-part-02.bin` (ninguna parte supera 25 MB). La aplicación descarga ambas partes, las concatena en memoria y entrega el GLB reconstruido al cargador de Three.js. Mantén ambas partes en la carpeta `assets`; no las renombres.
